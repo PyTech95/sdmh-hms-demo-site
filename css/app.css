@@ -581,6 +581,11 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.005em}
 .tbl tr.click:hover td.act{background:var(--surface-2)}
 .tbl:has(td.act) th:last-child{position:sticky;right:0;z-index:1}
 .content{container-type:inline-size}
+/* the work area, not the window, decides when side-by-side panels stack: it is narrow when the patient phone is docked */
+@container (max-width:1040px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g12c{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:680px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@container (max-width:860px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:900px){
   .tbl th,.tbl td{padding-left:8px;padding-right:8px}
   .tbl td .pt{min-width:0;gap:0}
@@ -607,3 +612,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.005em}
 @media (max-width:480px){.stage::before{display:none}}
 .bed{border-radius:10px}
 .toast{border-radius:12px}
+/* scrollbars: thin and quiet, so Windows does not draw its wide grey bars inside the app */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink-3) 50%,transparent) transparent}
+.side,.lp-hero,.tv{scrollbar-color:rgba(255,255,255,.28) transparent}
+.lp-phone .ph-scroll{scrollbar-width:none}

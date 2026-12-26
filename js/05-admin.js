@@ -42,7 +42,7 @@ VIEWS['a-dash'] = () => {
   return {
     title: 'Hospital dashboard', sub: `${dDay(NOW())}. Figures change as staff and patients use the system.`,
     actions: `<button class="btn" data-act="go" data-view="reports">${icon('chart', 16)} Reports</button>`,
-    body: `<div class="kpis">
+    body: `<div class="kpis k4">
         ${kpi('OPD patients today', booked, `${seen} seen, ${waiting} waiting now`, { view: 'appts' })}
         ${kpi('Admitted now', `${occ}<small>of ${db.beds.length} beds</small>`, Math.round(100 * occ / db.beds.length) + '% occupancy', { view: 'beds' })}
         ${kpi('ICU', `${icu.filter(b => b.adm).length}<small>of ${icu.length}</small>`, icu.filter(b => b.status === 'Available').length + ' bed free', { view: 'icu' })}
