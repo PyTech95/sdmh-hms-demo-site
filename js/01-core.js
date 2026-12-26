@@ -136,7 +136,9 @@ const ICONS = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   chat: '<path d="M4 19.5 5.3 15A8 8 0 1 1 9 18.7z"/>',
-  plusc: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'
+  plusc: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  play: '<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',
+  door: '<path d="M13 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M4 12h10M10.5 8.5 14 12l-3.5 3.5"/>'
 };
 const icon = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -156,7 +158,17 @@ const av = (name, cls = '') => `<span class="av ${cls}" aria-hidden="true">${esc
 const ptCell = (p, extra) => `<div class="pt">${av(p.name)}<div><b>${esc(p.name)}</b><span>${p.age} y, ${p.sex}, ${p.uhid}${extra ? ', ' + esc(extra) : ''}</span></div></div>`;
 const empty = (t, hint) => `<div class="empty"><b>${esc(t)}</b>${hint ? esc(hint) : ''}</div>`;
 const panel = (title, body, o = {}) => `<section class="panel ${o.cls || ''}"><div class="panel-h"><h3>${esc(title)}</h3>${o.actions || ''}</div><div class="panel-b ${o.flush ? 'flush' : ''}">${body}</div></section>`;
-const kpi = (k, v, s, o = {}) => `<div class="kpi ${o.view ? 'click' : ''}" ${o.view ? `data-act="go" data-view="${o.view}" tabindex="0" role="button"` : ''}><div class="k">${esc(k)}</div><div class="v tn"${o.color ? ` style="color:var(--${o.color})"` : ''}>${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
+/* dashboard tiles: an icon chip in the corner, picked from what the tile counts */
+const KPI_IC = [
+  [/^(red|yellow|green):/i, 'siren', 'rose'], [/icu/i, 'activity', 'rose'], [/insur|claim|quer|approv|cashless/i, 'shield', 'plum'], [/discharg/i, 'door', 'sky'],
+  [/collect|bill|receipt|revenue|deposit|balance|₹/i, 'receipt', 'sun'], [/bed|occupied|admitted|admission|in-patient|available|clean|reserved|repair/i, 'bed', 'leaf'],
+  [/wait|stay|longest|due in/i, 'clock', 'sky'], [/stock|reorder|expir|medicines listed|purchase/i, 'box', 'sun'], [/dose|overdue|dispens|prescription/i, 'pill', 'leaf'],
+  [/sample|result|report|test|lab/i, 'flask', 'sky'], [/review|vital|news|emergency/i, 'activity', 'rose'],
+  [/appointment|opd|seen|arriv|booked|token/i, 'calendar', 'ind'], [/patient|staff|doctor/i, 'users', 'ind']
+];
+const kpiIcon = k => KPI_IC.find(r => r[0].test(k)) || [0, 'chart', 'ind'];
+const kpi = (k, v, s, o = {}) => { const ic = kpiIcon(k), tint = o.color === 'warn' ? 'sun' : o.color === 'crit' ? 'rose' : o.color === 'good' ? 'leaf' : ic[2];
+  return `<div class="kpi ${o.view ? 'click' : ''}" ${o.view ? `data-act="go" data-view="${o.view}" tabindex="0" role="button"` : ''}><span class="kic t-${tint}">${icon(o.ic || ic[1], 18)}</span><div class="k">${esc(k)}</div><div class="v tn"${o.color ? ` style="color:var(--${o.color})"` : ''}>${v}</div><div class="s">${s || '&nbsp;'}</div></div>`; };
 const kv = pairs => `<dl class="kv">${pairs.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const curTab = (key, def) => S.tabs[key] || def;
 function tabs(key, items) {

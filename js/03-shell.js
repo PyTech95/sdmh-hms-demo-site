@@ -51,33 +51,57 @@ ACT.startGuide = () => { S.split = false; setRole('desk'); openModal('guide'); }
 ACT.guideGo = d => { const g = GUIDE[+d.i]; S.modal = null; if (g[0] === 'patient') { if (S.role && S.role !== 'patient' && window.innerWidth > 1180) { S.split = true; render(); } else setRole('patient'); } else setRole(g[0], g[1]); };
 
 /* ---------- login ---------- */
+/* The first screen. The left panel is live: the phone is the real patient app and the cards read the same sample data
+   the logins work on, so whatever was done in a login is reflected here on the way back. */
+function phonePreviewHTML() {
+  const pa = S.pa, keep = { tab: pa.tab, stack: pa.stack, sheet: pa.sheet, push: pa.push, out: pa.out };
+  Object.assign(pa, { tab: 'home', stack: [], sheet: null, push: null, out: false });
+  let html = '';
+  try { html = phoneHTML(); } catch (err) { console.error(err); } finally { Object.assign(pa, keep); }
+  return html.replace('id="ph-scroll"', '').replace('id="ph-push"', '');
+}
+function heroLiveHTML() {
+  const db = S.db, d = D('D01') || db.doctors[0], H = S.hospital;
+  let cards = '';
+  try {
+    const now = todaysAppts(d.id).find(a => a.status === 'In consultation'), next = waitingFor(d.id), big = now || next[0], rest = now ? next : next.slice(1);
+    const ap = todaysAppts().filter(a => !['Cancelled', 'No-show'].includes(a.status)).length, occ = db.beds.filter(b => b.adm).length, last = db.audit[0];
+    cards = `<div class="lv lv-token"><div class="lv-k">${now ? 'Now with the doctor' : 'Next token to be called'}, ${esc(d.room)}</div><div class="lv-tok">${big ? big.token : '– –'}</div>
+        <div class="lv-next">${rest.length ? 'Then ' + rest.slice(0, 3).map(a => `<i>${a.token}</i>`).join('') : esc(docName(d))}</div></div>
+      <div class="lv lv-nums"><div><b class="tn">${ap}</b><span>OPD today</span></div><div><b class="tn">${occ}<small>/${db.beds.length}</small></b><span>beds in use</span></div><div><b class="tn">${db.doctors.filter(x => !x.visiting).length}</b><span>doctors</span></div></div>
+      ${last ? `<div class="lv lv-act"><div class="lv-k">${icon('activity', 13)} Latest in the record, ${rel(last.t)}</div><b>${esc(last.text)}</b><span>${esc(last.who)}, ${esc(last.role)}</span></div>` : ''}`;
+  } catch (err) { console.error(err); }
+  return `<div class="lp-live">
+      <div class="lp-cards">${cards}</div>
+      <div class="lp-phone" role="button" tabindex="0" data-act="login" data-role="patient" aria-label="Open the patient app" title="Open the patient app"><div class="lp-phone-in" inert aria-hidden="true">${phonePreviewHTML()}</div></div>
+    </div>
+    <div class="lp-foot"><span>${esc(H.address)}</span><span class="lm">${esc(H.landmark)}</span><span class="nowrap">${esc(H.phone)}</span></div>`;
+}
 function loginHTML() {
   const H = S.hospital; NAV.title = 'all logins';
-  const role = (id, ic, title, desc) => `<button class="role" data-act="login" data-role="${id}"><span class="ic">${icon(ic, 22)}</span><span><b>${title}</b><span>${desc}</span></span></button>`;
-  return `<div class="login">
-    <aside class="login-brand">
-      <div class="logo-plate"><img src="assets/logo.png" alt="${esc(H.name)} logo" width="720" height="556"></div>
-      <div><h1>${esc(H.name)}</h1><div class="hi" lang="hi">${H.hi}</div><div class="tag mt8">${esc(H.tagline)}</div></div>
-      <ul>
-        <li>${icon('checkc')}<span>One system for OPD, wards, ICU, pharmacy, laboratory and billing</span></li>
-        <li>${icon('checkc')}<span>A login for every role, and an app for patients and families</span></li>
-        <li>${icon('checkc')}<span>Alerts by app, SMS and WhatsApp at every step of care</span></li>
-      </ul>
-      <div class="foot">${esc(H.address)}<br>${esc(H.landmark)}<br>${esc(H.phone)}<br><br>Demo with sample patients and sample rates. Hospital details and doctors are from ${esc(H.web)}.<br>Prepared by Pytech Digital.</div>
+  const role = (id, ic, tint, title, desc) => `<button class="role t-${tint}" data-act="login" data-role="${id}"><span class="ic">${icon(ic, 22)}</span><b>${title}</b><span class="d">${desc}</span><span class="go">${icon('chev', 16)}</span></button>`;
+  return `<div class="lp login">
+    <aside class="lp-hero">
+      <div class="lp-id"><div class="logo-plate"><img src="assets/logo.png" alt="${esc(H.name)} logo" width="720" height="556"></div>
+        <div><h1>${esc(H.name)}</h1><div class="hi" lang="hi">${H.hi}</div><div class="tag">${esc(H.tagline)}</div></div></div>
+      ${heroLiveHTML()}
     </aside>
-    <main class="login-main">
-      <div><h2 style="font-size:22px">Hospital management system</h2><p class="muted mt4">Choose a login to enter the demo. Every login works on the same live data, so a change made in one shows up in the others.</p></div>
+    <main class="lp-main">
+      <div class="lp-top"><span class="lp-prod">Hospital management system</span><span class="demo-flag">Demo, sample data</span></div>
+      <div><h2 class="lp-h">One live record, from OPD token to discharge</h2>
+        <p class="lp-sub">Choose a login to step in. Every login works on the same data, so a change made in one shows up in all the others at once.</p></div>
+      <button class="lp-guide" data-act="startGuide"><span class="pl">${icon('play', 20)}</span><span class="tx"><b>Start the guided demo</b><span>Follows one patient from booking to discharge, in ${GUIDE.length} steps</span></span><span class="go">${icon('chev', 20)}</span></button>
       <div class="roles">
-        <button class="role wide" data-act="login" data-role="patient"><span class="ic">${icon('phone', 22)}</span><span><b>Patient app</b><span>For patients and families: book a doctor, check in, see reports and bills, follow an admitted relative</span></span></button>
-        ${role('admin', 'grid', 'Super admin', 'Whole hospital: dashboard, staff, rates, alerts, settings')}
-        ${role('doctor', 'stetho', 'Doctor', 'Dr. K. S. Shekhar: OPD queue, prescriptions, ward rounds')}
-        ${role('nurse', 'heart', 'Nurse', 'Vitals, medicine chart, ICU, shift handover')}
-        ${role('desk', 'calendar', 'Front desk', 'Registration, appointments, tokens, admissions')}
-        ${role('pharmacy', 'pill', 'Pharmacy', 'Dispensing queue, stock and expiry, purchase orders')}
-        ${role('lab', 'flask', 'Laboratory', 'Samples, results, verified reports')}
-        ${role('billing', 'receipt', 'Billing and insurance', 'Bills, payments, cashless approvals')}
+        ${role('patient', 'phone', 'leaf', 'Patient app', 'For patients and families, on their phone')}
+        ${role('admin', 'grid', 'ind', 'Super admin', 'The whole hospital at a glance')}
+        ${role('doctor', 'stetho', 'sky', 'Doctor', 'OPD queue, prescriptions, rounds')}
+        ${role('nurse', 'heart', 'rose', 'Nurse', 'Vitals, medicine chart, ICU, handover')}
+        ${role('desk', 'calendar', 'sun', 'Front desk', 'Registration, tokens, admissions')}
+        ${role('pharmacy', 'pill', 'leaf', 'Pharmacy', 'Dispensing, stock, purchase orders')}
+        ${role('lab', 'flask', 'plum', 'Laboratory', 'Samples, results, verified reports')}
+        ${role('billing', 'receipt', 'ind', 'Billing', 'Bills, payments, cashless insurance')}
       </div>
-      <div class="row wrap g12"><button class="btn leaf lg" data-act="startGuide">${icon('map')} Start the guided demo</button><span class="muted small">Follows one patient from booking to discharge, one step at a time.</span></div>
+      <p class="lp-note">Patients and rates are sample data. Hospital details and doctors are from ${esc(H.web)}. Prepared by Pytech Digital.</p>
     </main>
   </div>`;
 }
@@ -105,8 +129,8 @@ function navBadge(id) {
 }
 function sideHTML(r, v) {
   return `<nav class="side" aria-label="Main menu"><div class="side-brand"><span class="mk"><img src="assets/mark.png" alt=""></span><div><b>Shanti Devi Memorial</b><span>Hospital, ${esc(r.label.toLowerCase())}</span></div></div>
-    <div class="nav" id="side-nav">${r.nav.map(([id, label, ic]) => { const n = navBadge(id), on = navOn(id, v); return `<a href="#" class="${on ? 'on' : ''}" data-act="go" data-view="${id}"${on ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${n ? `<span class="bdg">${n}</span>` : ''}</a>`; }).join('')}</div>
-    <div class="side-foot"><button type="button" class="side-all" data-act="logout">${icon('back', 14)} All logins</button>Sample data for demonstration.<br>No real patient information.</div></nav>`;
+    <div class="nav" id="side-nav">${r.nav.map(([id, label, ic]) => { const n = navBadge(id), on = navOn(id, v); return `<a href="#" class="${on ? 'on' : ''}" data-act="go" data-view="${id}" title="${label}"${on ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span>${n ? `<span class="bdg">${n}</span>` : ''}</a>`; }).join('')}</div>
+    <div class="side-foot"><button type="button" class="side-all" data-act="logout" title="All logins">${icon('back', 14)}<span>All logins</span></button><span class="side-note">Sample data for demonstration.<br>No real patient information.</span></div></nav>`;
 }
 function searchPop(q) {
   const s = q.trim().toLowerCase(), digits = s.replace(/\D/g, '');
